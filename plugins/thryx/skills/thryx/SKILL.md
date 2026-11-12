@@ -195,15 +195,19 @@ tools with `discover_tools` and `query: "memory"`.
    the project-wide ones. On a Relay project, `declare_intent` also shows
    the path-scoped ones as Known gotchas; call `memory_for_paths` anyway
    for the project-wide entries.
-3. `list_memory` (optional `kind`, `status`, `path`) and `get_memory`
-   (`id`) show history and citations. They include proposed, stale,
-   rejected, and superseded entries: only an entry labelled
-   `approved by <name>` and not marked stale is something the team agreed.
-   Memory has no text search yet, and `search_workspace` doesn't return
-   it. When you need a rule before you know which files you will touch
-   (planning, or a business question such as "how are refunds handled?"),
-   page through `list_memory` with `status: "approved"` and a `kind`, and
-   read the entries yourself.
+3. While planning, before you know which files you will touch, search
+   `list_memory` with `project_key`, `q` and `status: "approved"` (for
+   example, `q: "refunds", status: "approved"`), so only agreed entries
+   come back. It matches entry text and readable citation labels, ranked
+   by English keyword relevance. Combine `q` with `kind`, `status` or
+   `path`; continue with `next_cursor` and the same query and filters.
+   Blank `q` lists as before.
+   `search_workspace` also returns a `memory` group with approved, current
+   entries, their approver and `get_memory: {id}` for the full entry.
+4. `list_memory` and `get_memory` (`id`) also show history and citations,
+   including proposed, stale, rejected and superseded entries: check the
+   current status and stale reason before treating an entry as an agreed rule.
+   Search helps choose the work; still call `memory_for_paths` before editing.
 
 An approved entry is a rule the team agreed, so follow it. When it
 conflicts with the user's request or the ticket, name the entry and ask
