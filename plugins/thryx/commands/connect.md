@@ -1,6 +1,6 @@
 ---
-description: Connect ThryX as one MCP server that reaches every workspace your token does; on macOS a dialog stores the token in your Keychain
-argument-hint: "[--set-token] [--token-var NAME] [--replace] [--clean-old]"
+description: Connect ThryX as one OAuth MCP server that reaches every workspace the sign-in allows
+argument-hint: "[--token-var NAME] [--replace] [--clean-old]"
 allowed-tools: Read, Bash(bash *connect.sh*)
 ---
 

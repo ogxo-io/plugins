@@ -5,14 +5,12 @@ searching, creating, and updating issues, planning cycles, keeping the client-fa
 current, and reading or writing project documents, all against your
 live workspace data.
 
-The plugin ships six skills for Claude Code and Codex, including `connect`,
+The plugin ships six skills for Claude Code, Codex, and Grok, including `connect`,
 `replan`, and `release`. Connect ThryX once; one MCP server, `thryx`,
-reaches every workspace you belong to, so one install covers every company
-you work with. Every tool call is an HTTP request to `app.thryx.io`,
-authenticated with your ThryX token. Claude Code
-uses a header helper to read the token from your Keychain or environment;
-Codex uses `http_headers_helper` for the Keychain and its bearer-token
-environment variable setting for environment tokens.
+reaches every workspace the sign-in allows, so one install covers every company
+you work with. Every tool call is an HTTP request to `app.thryx.io`.
+Sign-in is OAuth: the server is registered with no `Authorization` header.
+A bearer header is only the unattended-token fallback.
 
 ## What's in it
 
@@ -77,58 +75,34 @@ commands remain wrappers around those shared skills.
 
 ## Connect ThryX
 
-ThryX has one MCP endpoint, `https://app.thryx.io/api/v1/mcp`; the plugin
-connects it as the server `thryx`, and the agent names the workspace on
-each call. The per-workspace endpoint `/api/v1/mcp/<workspace>` still works
-and is the pinned form, for a token minted for one workspace or for an
-existing setup. In Claude Code:
+ThryX has one MCP endpoint, `https://app.thryx.io/api/v1/mcp`. The plugin
+connects it as the server `thryx`, with no `Authorization` header, and the
+agent names the workspace on each call. Sign-in is OAuth. On the consent
+screen, choose the workspaces and whether the connection may write. The
+per-workspace endpoint `/api/v1/mcp/<workspace>` still works for an existing
+setup; new setups use the address above. In Claude Code:
 
 ```text
 /thryx:connect
 ```
 
-It adds a user-scope server whose `headersHelper` builds the
-`Authorization` header each time the server connects, so `~/.claude.json`
-holds that command rather than the token. Where the token comes from:
+That runs `scripts/connect.sh --client claude`. It adds a user-scope server
+with `?tools=all`, so Claude Code lists every tool. Restart Claude Code,
+run `/mcp`, select `thryx`, and choose **Authenticate**.
 
-- **macOS:** your login Keychain (item `thryx-mcp`). The first time, a
-  dialog with hidden input asks for the token; mint one in the ThryX web
-  app under **Account settings → Your agent → + New token**, choosing **Any
-  workspace I belong to** (a token minted for one workspace reaches only
-  that one). `--set-token` asks again after you rotate it.
-- **Elsewhere, or with `--token-var NAME`:** an environment variable,
-  `THRYX_TOKEN` by default, set in your shell profile before Claude Code
-  starts.
+`--replace` swaps an existing `thryx` server, including one that still sends
+a bearer token. Earlier versions added one `thryx-<workspace>` server per
+workspace. The command lists the entries named `thryx-<workspace>` that
+point at `https://app.thryx.io/api/v1/mcp/<workspace>`, and `--clean-old`
+removes them (at user scope) once `thryx` is in place. Check with
+`list_workspaces` that `thryx` reaches those workspaces first: it does only
+if the sign-in included them.
 
-Run it once, then restart Claude Code; `/mcp` shows whether the server
-connected. Claude Code connects with `?tools=all`, so it lists every tool.
-`--replace` swaps an existing `thryx` server, for example one added with
-the ThryX web app's snippet, which stores the token in plaintext in
-`~/.claude.json`. Earlier versions of the plugin added one
-`thryx-<workspace>` server per workspace; the command lists the entries
-named `thryx-<workspace>` that point at
-`https://app.thryx.io/api/v1/mcp/<workspace>`, and `--clean-old` removes
-them (at user scope) once `thryx` is in place. Check with `list_workspaces`
-that `thryx` reaches those workspaces first: it does only if its token was
-minted for any workspace. Keychain items left by the old `--own-token`
-(`thryx-mcp`, account `<workspace>`) stay; delete them in Keychain Access
-if you no longer need them.
-
-Without the command, the same server by hand, with the token in
-`THRYX_TOKEN`:
+The same server by hand:
 
 ```bash
-claude mcp add-json --scope user thryx "$(cat <<'JSON'
-{"type": "http",
- "url": "https://app.thryx.io/api/v1/mcp?tools=all",
- "headersHelper": "printf '{\"Authorization\": \"Bearer %s\"}' \"$THRYX_TOKEN\""}
-JSON
-)"
+claude mcp add --scope user --transport http thryx 'https://app.thryx.io/api/v1/mcp?tools=all'
 ```
-
-Claude Code passes `TOKEN` variables to the helper for user- and
-local-scope servers but removes them for servers in a project's
-`.mcp.json`, so add these at user scope.
 
 ### Letting handed work run
 
@@ -137,7 +111,7 @@ progress, finishes a review or an investigation with what it found, and
 gives the ticket back if it can't finish. Claude Code asks before
 each of those writes in the default mode, and auto mode may hold one it
 doesn't see you ask for in the session. These five tools act for the
-token of the call, on a hand-off you made to that same token. To let them
+credential of the call, on a hand-off you made to that same credential. To let them
 run without a prompt, add them with `/permissions`, or in
 `~/.claude/settings.json`:
 
@@ -156,69 +130,38 @@ run without a prompt, add them with `/permissions`, or in
 ```
 
 `mcp__thryx__*` or `mcp__thryx__execute_write` would allow every write
-the token can make.
+the credential can make.
 
-### Codex connection
+### Codex and Grok
 
-Ask Codex to "connect ThryX". The `connect` skill runs:
+Ask the client to "connect ThryX". The `connect` skill runs:
 
 ```bash
 bash "<plugin-path>/scripts/connect.sh" --client codex
+bash "<plugin-path>/scripts/connect.sh" --client grok
 ```
 
-On macOS, it configures `http_headers_helper` to read your login Keychain
-(item `thryx-mcp`, account `shared`), so the desktop app does not need to
-inherit a shell token variable. Python 3 is required. A hidden-input dialog
-asks for the token if it is missing; the token is shared with Claude Code's
-Keychain flow. The generated helper uses absolute executable paths and
-prints JSON headers without storing the token in `config.toml`. Codex
-gets the default list, a core of twenty tools; the agent finds the rest
-with `discover_tools`.
+Codex gets the default list, a core of twenty tools; the agent finds the
+rest with `discover_tools`. `codex mcp add` opens a browser for ThryX
+sign-in. If it does not, run `codex mcp login thryx`. Grok writes the same
+URL to `~/.grok/config.toml` with no header and opens a browser when the
+server connects. Start a new session and check `/mcp`.
 
-Use `--set-token` to enter a replacement token and `--clean-old` to
-remove old `thryx-<workspace>` entries. Use `--replace` to migrate an
-existing environment-based entry to Keychain authentication:
-
-```bash
-bash "<plugin-path>/scripts/connect.sh" --client codex --replace
-```
-
-Saved OAuth credentials take precedence over helper headers. If you
-previously logged in with OAuth, run `codex mcp logout thryx` when
-switching to the API-token helper. See [OpenAI's configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
-for `http_headers_helper` and authentication precedence.
-
-Elsewhere, or with `--token-var NAME`, it uses an environment variable.
-For example:
-
-```bash
-codex mcp add thryx --url https://app.thryx.io/api/v1/mcp --bearer-token-env-var THRYX_TOKEN
-```
-
-Set the variable outside the chat in the environment of the process that
-starts Codex. A shell export applies to clients launched from that shell;
-it does not set the variable for a desktop app launched elsewhere.
-Use `--token-var NAME` for a different variable. `--set-token` requires
-Keychain mode; environment mode does not require `security`, `osascript`,
-or Python (listing old entries uses `jq` when it is installed).
-
-Start a new session and check `/mcp`. Registration configures the server;
-a successful tool call verifies authentication.
+`--token-var NAME` is the unattended personal-token fallback for Claude and
+Codex. Set the variable outside the chat, in the environment that starts
+the client. That entry sends the token as a bearer header instead of
+signing in. Never put a literal token in
+a committed config file.
 
 See [OpenAI's plugin packaging guidance](https://developers.openai.com/plugins/build/plugins)
 for local marketplaces and plugin skill discovery.
 
-**Never put a literal token in a committed `.mcp.json`.**
-
 ### claude.ai and ChatGPT
 
-Connector clients don't use `/thryx:connect` or a token. Add
-`https://app.thryx.io/api/v1/mcp` as a custom connector and sign in; the
-consent screen asks which workspaces it can reach and whether it gets read
-only or full access. Revoke or narrow the grant later under **Account
-settings → Your agent → Connected apps**. ThryX's MCP documentation
-covers connector setup in "Claude.ai, ChatGPT and other connector
-clients".
+Connector clients don't use `/thryx:connect`. Add
+`https://app.thryx.io/api/v1/mcp` as a custom connector and sign in. The
+consent screen is the same one. Revoke or narrow the grant later under
+**Account settings → Your agent → Apps you allowed**.
 
 ### Which workspace a repository uses
 
