@@ -752,6 +752,35 @@ way. Report what was refused and why, finish the work it doesn't touch,
 and ask the user about that one call. Never reach the same change through
 another tool, or by deleting and recreating the record.
 
+## Pass every value the server would otherwise ask for
+
+When a client declares MCP elicitation and the workspace has it on, the
+server asks some missing values in the client's own form instead of
+refusing: `assign_to_cycle` without `cycle`, `hand_to_agent` without
+`agent`, and an irreversible call without `confirm_irreversible` (ThryX
+`docs/MCP.md`, "Which tools elicit"). Claude Code shows that form only in
+its terminal; Remote Control does not forward it to the phone or web
+app, so a person driving the session from there never sees it. The call
+then waits up to ten minutes and ends "Not run".
+
+So never send one of these calls with the value missing. Settle it in
+the conversation first, with the host's question tool where there is
+one (in Claude Code, `AskUserQuestion`, which Remote Control does
+forward), then pass it:
+
+- **`assign_to_cycle`:** read the project's cycles with `list_cycles`,
+  offer the open ones by name (the running one and the next planned
+  ones), and pass the chosen cycle's id as `cycle`.
+- **`hand_to_agent`:** no tool lists the connections a ticket can be
+  handed to, so ask the user which of their agent connections (or an
+  opted-in teammate's) should take it, and pass its name as `agent`,
+  with `kind` when it is not `work`. If the server refuses the name,
+  its refusal lists the connections that can take the ticket: offer
+  those and call again with the one picked.
+- **Irreversible calls:** as in the section above, ask in the
+  conversation and pass `confirm_irreversible: true` once the user has
+  answered; don't send the call without it to get the form.
+
 ## Feedback to the ThryX team
 
 These tools are about ThryX itself, not the workspace's tickets: beta

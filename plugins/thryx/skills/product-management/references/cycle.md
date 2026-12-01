@@ -94,7 +94,9 @@ Wait for an answer. Then:
 
 1. `create_cycle` with the name, description, and dates, when the cycle
    doesn't exist yet.
-2. `assign_to_cycle` with up to 20 keys per call. The result names
+2. `assign_to_cycle` with up to 20 keys per call, always with `cycle`
+   (the thryx skill, "Pass every value the server would otherwise ask
+   for", says why). The result names
    tickets promoted out of Triage under `promoted`, so report them.
 3. `start_cycle` only when the person says so. A cycle that hasn't
    started is planned, not current.
