@@ -181,7 +181,7 @@ workspace, and otherwise asks.
 
 Some of the ThryX server's tools are withheld from the MCP surface:
 `web_search`, `fetch_url`, `load_tools`, `split_epic`, `propose_actions`,
-`list_notes`, `write_note`, and `look_at_attachment`.
+`write_note`, and `look_at_attachment`.
 `suggest_duplicates` and `semantic_search_issues` appear only when the
 workspace has semantic search configured. Trust the list your client shows you.
 
@@ -197,11 +197,12 @@ confirm in conversation before it writes instead. Splitting an epic has no
 single tool; the skill walks it through the underlying calls and puts the
 grouping to you for approval first, which is the judgement the server
 withheld the tool to keep. Only
-`web_search`, `fetch_url`, the private-note tools, and `look_at_attachment`
-genuinely need the web app — private notes never cross an MCP connection,
-because every notes tool is withheld over MCP and the notes endpoint
-requires a signed-in session, which an MCP credential (personal token or
-OAuth grant) is not, and `look_at_attachment` reads files in a web-agent
+`web_search`, `fetch_url`, and `look_at_attachment`
+genuinely need the web app. Personal notes cross an MCP connection only
+when their owner switched on "Share with connected agents" for that note
+(or the agent created it): `list_notes`, `get_note`, `create_note`,
+`update_note` and `delete_note` reach those and no others, and secret
+blocks stay hidden. Also, `look_at_attachment` reads files in a web-agent
 conversation, of which there is none over MCP. Putting files on a ticket
 does work over MCP: `create_issue`, `create_issues`, and `attach_to_issue`
 take the file bytes inline.
